@@ -1,0 +1,74 @@
+{
+  "products": {
+    "sheet": "Products_import",
+    "fields": {
+      "Категория": "category",
+      "Подкатегория": "subcategory",
+      "Изображение": "image_path",
+      "Наименование товара": "name",
+      "Производство": "manufacturer",
+      "Описание": "description",
+      "Состав": "composition",
+      "Цена": "price"
+    },
+    "demo_rows": 31,
+    "checked_cells": 248,
+    "trimmed": 6,
+    "variant_rows": 5
+  },
+  "sizes": {
+    "sheet": "Sizes_import",
+    "fields": {
+      "Размер": "label"
+    },
+    "demo_rows": 35,
+    "checked_cells": 35,
+    "trimmed": 0,
+    "variant_rows": 2
+  },
+  "stock": {
+    "sheet": "Stock_Items_import",
+    "fields": {
+      "Наименование товара": "name",
+      "Производство": "manufacturer",
+      "Размер": "size",
+      "Количество доступное для заказа": "available"
+    },
+    "demo_rows": 92,
+    "checked_cells": 368,
+    "trimmed": 0,
+    "variant_rows": 10
+  },
+  "users": {
+    "sheet": "Users_import",
+    "fields": {
+      "Фамилия": "last_name",
+      "Имя": "first_name",
+      "Отчетсво": "patronymic",
+      "Логин": "login",
+      "Роль": "role"
+    },
+    "demo_rows": 20,
+    "checked_cells": 100,
+    "trimmed": 0,
+    "variant_rows": 2
+  },
+  "orders": {
+    "sheet": "Orders_import",
+    "fields": {
+      "Номер заказа": "order_id",
+      "Дата заказа": "ordered_at",
+      "ФИО": "full_name",
+      "Категория": "category",
+      "Наименование товара": "name",
+      "Производство": "manufacturer",
+      "Размер": "size",
+      "Количество": "quantity",
+      "Цена за единицу": "unit_price"
+    },
+    "demo_rows": 30,
+    "checked_cells": 270,
+    "trimmed": 0,
+    "variant_rows": 1
+  }
+}

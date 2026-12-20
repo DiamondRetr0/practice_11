@@ -1,0 +1,28 @@
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+rejected_rows
+0
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+file_name	source_rows	rejected_rows	transferred
+products.csv	5	0	5
+sizes.csv	2	0	2
+stock.csv	10	0	10
+users.csv	2	0	2
+orders.csv	1	0	1
+source_headers	source_quantity	source_history
+1	1	114.00
+actual_headers
+1
+actual_quantity	actual_history
+1	114.00
+source_stock	actual_stock
+19	19
+order_id	ordered_at	login	name	label	quantity	unit_price	amount
+1	2026-09-01 10:00:00	client	Коньки прогулочные	40	1	114.00	114.00

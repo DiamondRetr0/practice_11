@@ -1,0 +1,3 @@
+source_file,source_row,issue_code,reason,disposition,old_value,new_value
+orders.csv,2,RESTORE_QTY,Количество восстановлено из orders.csv,corrected,0,1
+stock.csv,2,RESTORE_NAME,Модель восстановлена из stock.csv,corrected,Несуществующая модель,Коньки прогулочные

@@ -1,0 +1,4 @@
+source_file,source_row,issue_code,reason,disposition,old_value,new_value
+orders.csv,2,BAD_QUANTITY,Ожидается целое число больше нуля,rejected,0,
+orders.csv,2,UNKNOWN_ITEM,В stock.csv нет позиции заказа,rejected,Коньки прогулочные / 40,
+stock.csv,2,UNKNOWN_MODEL,Модель и производитель не найдены в products.csv,rejected,Несуществующая модель,

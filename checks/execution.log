@@ -1,0 +1,694 @@
+
+[pm11_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_v14]
+SELECT COUNT(*) FROM import_issue WHERE disposition='rejected';
+COUNT(*)
+0
+
+
+[pm11_v14]
+SELECT * FROM v_links;
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+
+
+Файл sql/04_queries.sql
+
+[pm11_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SELECT * FROM v_sources;
+SELECT * FROM v_links;
+SEL … (см. SQL проекта)
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+rejected_rows
+0
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+file_name	source_rows	rejected_rows	transferred
+products.csv	5	0	5
+sizes.csv	2	0	2
+stock.csv	10	0	10
+users.csv	2	0	2
+orders.csv	1	0	1
+source_headers	source_quantity	source_history
+1	1	114.00
+actual_headers
+1
+actual_quantity	actual_history
+1	114.00
+source_stock	actual_stock
+19	19
+order_id	ordered_at	login	name	label	quantity	unit_price	amount
+1	2026-09-01 10:00:00	client	Коньки прогулочные	40	1	114.00	114.00
+
+
+[pm11_v14]
+SELECT source_file,source_row,issue_code,reason,disposition,old_value,new_value
+FROM import_issue ORDER BY source_file,source_row,issue_code;
+
+
+[server]
+CREATE DATABASE pm11_check_v14 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+
+
+Файл sql/01_schema.sql
+
+[pm11_check_v14]
+-- Вариант 14. Открыть пустую БД с сортировкой utf8mb4_bin.
+SET NAMES utf8mb4 COLLATE utf8 … (см. SQL проекта)
+
+
+Файл sql/02_staging.sql
+
+[pm11_check_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+CREATE TABLE stg_products (
+  source_row INT UNSIG … (см. SQL проекта)
+
+
+Файл sql/02b_load_csv.sql
+
+[pm11_check_v14]
+-- Только для консольного клиента с --local-infile=1. Пуск из корня проекта.
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+LOAD DATA LOCAL INFILE 'data/variant-14/products.csv'
+INTO TABLE stg_products CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`category`,`subcategory`,`image_path`,`name`,`manufacturer`,`description`,`composition`,`price`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/sizes.csv'
+INTO TABLE stg_sizes CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`label`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/stock.csv'
+INTO TABLE stg_stock CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`name`,`manufacturer`,`size`,`available`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/users.csv'
+INTO TABLE stg_users CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`last_name`,`first_name`,`patronymic`,`login`,`role`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/orders.csv'
+INTO TABLE stg_orders CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`order_id`,`ordered_at`,`full_name`,`category`,`name`,`manufacturer`,`size`,`quantity`,`unit_price`);
+
+SELECT * FROM v_sources;
+
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+
+
+[pm11_check_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+Файл sql/tests/01_break.sql
+
+[pm11_check_v14]
+-- Только для pm11_check_v14 после загрузки CSV и до 03_import.sql.
+SELECT source_row,name FROM stg_stock WHERE source_row=2;
+SELECT source_row,quantity FROM stg_orders WHERE source_row=2;
+UPDATE stg_stock SET name='Несуществующая модель' WHERE DATABASE()='pm11_check_v14' AND source_row=2;
+UPDATE stg_orders SET quantity='0' WHERE DATABASE()='pm11_check_v14' AND source_row=2;
+-- Теперь выполнить 03_import.sql. После ожидаемой ошибки 1644 перейти к 02_log.sql.
+
+source_row	name
+2	Коньки прогулочные
+source_row	quantity
+2	1
+
+
+Файл sql/03_import.sql
+
+[pm11_check_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DAT … (см. SQL проекта)
+--------------
+CALL import_checked()
+--------------
+
+ERROR 1644 (45000) at line 199: Import rejected
+
+
+[pm11_check_v14]
+SELECT source_file,source_row,issue_code,reason,disposition,old_value,new_value
+FROM import_issue ORDER BY source_file,source_row,issue_code;
+source_file	source_row	issue_code	reason	disposition	old_value	new_value
+orders.csv	2	BAD_QUANTITY	Ожидается целое число больше нуля	rejected	0	NULL
+orders.csv	2	UNKNOWN_ITEM	В stock.csv нет позиции заказа	rejected	Коньки прогулочные / 40	NULL
+stock.csv	2	UNKNOWN_MODEL	Модель и производитель не найдены в products.csv	rejected	Несуществующая модель	NULL
+
+
+Файл sql/tests/02_log.sql
+
+[pm11_check_v14]
+SELECT source_file,source_row,issue_code,reason,disposition,old_value,new_value
+FROM import_issue ORDER BY source_file,source_row,issue_code;
+SELECT COUNT(*) AS reasons,COUNT(DISTINCT source_file,source_row) AS rejected_rows
+FROM import_issue WHERE disposition='rejected';
+SELECT * FROM v_control;
+SELECT (SELECT COUNT(*) FROM category) AS categories,(SELECT COUNT(*) FROM subcategory) AS subcategories,
+       (SELECT COUNT(*) FROM manufacturer) AS makers,(SELECT COUNT(*) FROM app_role) AS roles;
+
+source_file	source_row	issue_code	reason	disposition	old_value	new_value
+orders.csv	2	BAD_QUANTITY	Ожидается целое число больше нуля	rejected	0	NULL
+orders.csv	2	UNKNOWN_ITEM	В stock.csv нет позиции заказа	rejected	Коньки прогулочные / 40	NULL
+stock.csv	2	UNKNOWN_MODEL	Модель и производитель не найдены в products.csv	rejected	Несуществующая модель	NULL
+reasons	rejected_rows
+3	2
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+categories	subcategories	makers	roles
+0	0	0	0
+
+
+[pm11_check_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+Файл sql/tests/03_repair.sql
+
+[pm11_check_v14]
+-- Значения из записи № 2 каждого исходного CSV, проверены до опыта.
+START TRANSACTION;
+INSERT INTO import_issue(source_file,source_row,issue_code,reason,disposition,old_value,new_value)
+SELECT source_file,source_row,'RESTORE_NAME','Модель восстановлена из stock.csv','corrected',name,'Коньки прогулочные'
+FROM stg_stock WHERE DATABASE()='pm11_check_v14' AND source_row=2 AND name='Несуществующая модель';
+INSERT INTO import_issue(source_file,source_row,issue_code,reason,disposition,old_value,new_value)
+SELECT source_file,source_row,'RESTORE_QTY','Количество восстановлено из orders.csv','corrected',quantity,'1'
+FROM stg_orders WHERE DATABASE()='pm11_check_v14' AND source_row=2 AND quantity='0';
+UPDATE stg_stock SET name='Коньки прогулочные' WHERE DATABASE()='pm11_check_v14' AND source_row=2 AND name='Несуществующая модель';
+UPDATE stg_orders SET quantity='1' WHERE DATABASE()='pm11_check_v14' AND source_row=2 AND quantity='0';
+COMMIT;
+CALL import_checked();
+
+result	models	labels	items	clients	orders	lines_count	available	quantity	history_total
+COMMIT	5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_check_v14]
+SELECT source_file,source_row,issue_code,reason,disposition,old_value,new_value
+FROM import_issue ORDER BY source_file,source_row,issue_code;
+source_file	source_row	issue_code	reason	disposition	old_value	new_value
+orders.csv	2	RESTORE_QTY	Количество восстановлено из orders.csv	corrected	0	1
+stock.csv	2	RESTORE_NAME	Модель восстановлена из stock.csv	corrected	Несуществующая модель	Коньки прогулочные
+
+
+[pm11_check_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_check_v14]
+SELECT COUNT(*) FROM import_issue WHERE disposition='rejected';
+COUNT(*)
+0
+
+
+[pm11_check_v14]
+SELECT * FROM v_links;
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+
+
+Файл sql/04_queries.sql
+
+[pm11_check_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SELECT * FROM v_sources;
+SELECT * FROM v_links;
+SEL … (см. SQL проекта)
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+source_file	source_row	issue_code	reason	disposition	old_value	new_value
+orders.csv	2	RESTORE_QTY	Количество восстановлено из orders.csv	corrected	0	1
+stock.csv	2	RESTORE_NAME	Модель восстановлена из stock.csv	corrected	Несуществующая модель	Коньки прогулочные
+rejected_rows
+0
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+file_name	source_rows	rejected_rows	transferred
+products.csv	5	0	5
+sizes.csv	2	0	2
+stock.csv	10	0	10
+users.csv	2	0	2
+orders.csv	1	0	1
+source_headers	source_quantity	source_history
+1	1	114.00
+actual_headers
+1
+actual_quantity	actual_history
+1	114.00
+source_stock	actual_stock
+19	19
+order_id	ordered_at	login	name	label	quantity	unit_price	amount
+1	2026-09-01 10:00:00	client	Коньки прогулочные	40	1	114.00	114.00
+
+
+Файл sql/tests/04_price.sql
+
+[pm11_check_v14]
+START TRANSACTION;
+SET @pid=(SELECT s.product_id FROM stock_item s JOIN order_line l USING(item_id)
+          ORDER BY l.order_id,l.item_id LIMIT 1);
+SELECT 'before' AS phase,price AS current_price,(SELECT unit_price FROM order_line LIMIT 1) AS unit_price,
+       (SELECT SUM(quantity*unit_price) FROM order_line) AS history_total FROM product WHERE product_id=@pid;
+UPDATE product SET price=price+17 WHERE product_id=@pid AND DATABASE()='pm11_check_v14';
+SELECT 'after' AS phase,price AS current_price,(SELECT unit_price FROM order_line LIMIT 1) AS unit_price,
+       (SELECT SUM(quantity*unit_price) FROM order_line) AS history_total FROM product WHERE product_id=@pid;
+ROLLBACK;
+SELECT 'restored' AS phase,price AS current_price,(SELECT unit_price FROM order_line LIMIT 1) AS unit_price,
+       (SELECT SUM(quantity*unit_price) FROM order_line) AS history_total FROM product WHERE product_id=@pid;
+
+phase	current_price	unit_price	history_total
+before	114.00	114.00	114.00
+phase	current_price	unit_price	history_total
+after	131.00	114.00	114.00
+phase	current_price	unit_price	history_total
+restored	114.00	114.00	114.00
+
+
+Файл sql/tests/05_duplicate.sql
+
+[pm11_check_v14]
+INSERT INTO stock_item(product_id,size_id,available)
+SELECT product_id,size_id,1 FROM stock_item
+WHERE DATABASE()='pm11_check_v14' ORDER BY item_id LIMIT 1;
+
+--------------
+INSERT INTO stock_item(product_id,size_id,available)
+SELECT product_id,size_id,1 FROM stock_item
+WHERE DATABASE()='pm11_check_v14' ORDER BY item_id LIMIT 1
+--------------
+
+ERROR 1062 (23000) at line 1: Duplicate entry '1-1' for key 'uq_product_size'
+
+
+Файл sql/tests/06_negative.sql
+
+[pm11_check_v14]
+UPDATE stock_item SET available=-1
+WHERE DATABASE()='pm11_check_v14' ORDER BY item_id LIMIT 1;
+
+--------------
+UPDATE stock_item SET available=-1
+WHERE DATABASE()='pm11_check_v14' ORDER BY item_id LIMIT 1
+--------------
+
+ERROR 4025 (23000) at line 1: CONSTRAINT `ck_available` failed for `pm11_check_v14`.`stock_item`
+
+
+Файл sql/tests/07_fk.sql
+
+[pm11_check_v14]
+INSERT INTO stock_item(product_id,size_id,available)
+SELECT 999999,size_id,1 FROM size
+WHERE DATABASE()='pm11_check_v14' ORDER BY size_id LIMIT 1;
+
+--------------
+INSERT INTO stock_item(product_id,size_id,available)
+SELECT 999999,size_id,1 FROM size
+WHERE DATABASE()='pm11_check_v14' ORDER BY size_id LIMIT 1
+--------------
+
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`pm11_check_v14`.`stock_item`, CONSTRAINT `fk_stock_product` FOREIGN KEY (`product_id`) REFERENCES `product` (`product_id`))
+
+
+Файл sql/tests/09_delete.sql
+
+[pm11_check_v14]
+START TRANSACTION;
+DELETE FROM sales_order WHERE DATABASE()='pm11_check_v14' AND order_id=1;
+SELECT * FROM v_control;
+ROLLBACK;
+SELECT * FROM v_control;
+
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	0	0	19	0	0.00
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_check_v14]
+CALL import_checked();
+--------------
+CALL import_checked()
+--------------
+
+ERROR 1644 (45000) at line 1: Target must be empty
+
+
+[pm11_check_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_check_v14]
+SELECT COUNT(*) FROM import_issue WHERE disposition='rejected';
+COUNT(*)
+0
+
+
+[pm11_check_v14]
+SELECT * FROM v_links;
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+
+
+Файл sql/04_queries.sql
+
+[pm11_check_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SELECT * FROM v_sources;
+SELECT * FROM v_links;
+SEL … (см. SQL проекта)
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+source_file	source_row	issue_code	reason	disposition	old_value	new_value
+orders.csv	2	RESTORE_QTY	Количество восстановлено из orders.csv	corrected	0	1
+stock.csv	2	RESTORE_NAME	Модель восстановлена из stock.csv	corrected	Несуществующая модель	Коньки прогулочные
+rejected_rows
+0
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+file_name	source_rows	rejected_rows	transferred
+products.csv	5	0	5
+sizes.csv	2	0	2
+stock.csv	10	0	10
+users.csv	2	0	2
+orders.csv	1	0	1
+source_headers	source_quantity	source_history
+1	1	114.00
+actual_headers
+1
+actual_quantity	actual_history
+1	114.00
+source_stock	actual_stock
+19	19
+order_id	ordered_at	login	name	label	quantity	unit_price	amount
+1	2026-09-01 10:00:00	client	Коньки прогулочные	40	1	114.00	114.00
+
+
+[pm11_check_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[server]
+CREATE DATABASE pm11_rollback_v14 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+
+
+Файл sql/01_schema.sql
+
+[pm11_rollback_v14]
+-- Вариант 14. Открыть пустую БД с сортировкой utf8mb4_bin.
+SET NAMES utf8mb4 COLLATE utf8 … (см. SQL проекта)
+
+
+Файл sql/02_staging.sql
+
+[pm11_rollback_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+CREATE TABLE stg_products (
+  source_row INT UNSIG … (см. SQL проекта)
+
+
+Файл sql/02b_load_csv.sql
+
+[pm11_rollback_v14]
+-- Только для консольного клиента с --local-infile=1. Пуск из корня проекта.
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+LOAD DATA LOCAL INFILE 'data/variant-14/products.csv'
+INTO TABLE stg_products CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`category`,`subcategory`,`image_path`,`name`,`manufacturer`,`description`,`composition`,`price`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/sizes.csv'
+INTO TABLE stg_sizes CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`label`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/stock.csv'
+INTO TABLE stg_stock CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`name`,`manufacturer`,`size`,`available`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/users.csv'
+INTO TABLE stg_users CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`last_name`,`first_name`,`patronymic`,`login`,`role`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/orders.csv'
+INTO TABLE stg_orders CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`order_id`,`ordered_at`,`full_name`,`category`,`name`,`manufacturer`,`size`,`quantity`,`unit_price`);
+
+SELECT * FROM v_sources;
+
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+
+
+[pm11_rollback_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+Файл sql/tests/08_rollback.sql
+
+[pm11_rollback_v14]
+-- Отдельная пустая pm11_rollback_v14 после 01, 02 и 02b. Затем выполнить 03_import.sql.
+UPDATE stg_orders SET quantity='2' WHERE DATABASE()='pm11_rollback_v14' AND source_row=2;
+-- Целое число допустимо, но итог 228 не совпадает с 114.00.
+-- После ошибки запросить SELECT * FROM v_control и SELECT COUNT(*) FROM category.
+
+
+
+Файл sql/03_import.sql
+
+[pm11_rollback_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DAT … (см. SQL проекта)
+--------------
+CALL import_checked()
+--------------
+
+ERROR 1644 (45000) at line 199: Control mismatch: rollback
+
+
+[pm11_rollback_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+[pm11_rollback_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+[server]
+CREATE DATABASE pm11_restore_v14 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+
+
+Файл sql/01_schema.sql
+
+[pm11_restore_v14]
+-- Вариант 14. Открыть пустую БД с сортировкой utf8mb4_bin.
+SET NAMES utf8mb4 COLLATE utf8 … (см. SQL проекта)
+
+
+Файл sql/02_staging.sql
+
+[pm11_restore_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+CREATE TABLE stg_products (
+  source_row INT UNSIG … (см. SQL проекта)
+
+
+Файл sql/02b_load_csv.sql
+
+[pm11_restore_v14]
+-- Только для консольного клиента с --local-infile=1. Пуск из корня проекта.
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+
+LOAD DATA LOCAL INFILE 'data/variant-14/products.csv'
+INTO TABLE stg_products CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`category`,`subcategory`,`image_path`,`name`,`manufacturer`,`description`,`composition`,`price`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/sizes.csv'
+INTO TABLE stg_sizes CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`label`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/stock.csv'
+INTO TABLE stg_stock CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`name`,`manufacturer`,`size`,`available`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/users.csv'
+INTO TABLE stg_users CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`last_name`,`first_name`,`patronymic`,`login`,`role`);
+
+LOAD DATA LOCAL INFILE 'data/variant-14/orders.csv'
+INTO TABLE stg_orders CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
+LINES TERMINATED BY '\r\n' IGNORE 1 LINES
+(`order_id`,`ordered_at`,`full_name`,`category`,`name`,`manufacturer`,`size`,`quantity`,`unit_price`);
+
+SELECT * FROM v_sources;
+
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+
+
+[pm11_restore_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+0	0	0	0	0	0	0	0	0.00
+
+
+Файл sql/03_import.sql
+
+[pm11_restore_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DAT … (см. SQL проекта)
+result	models	labels	items	clients	orders	lines_count	available	quantity	history_total
+COMMIT	5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_restore_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_restore_v14]
+SELECT COUNT(*) FROM import_issue WHERE disposition='rejected';
+COUNT(*)
+0
+
+
+[pm11_restore_v14]
+SELECT * FROM v_links;
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+
+
+Файл sql/04_queries.sql
+
+[pm11_restore_v14]
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
+SELECT * FROM v_sources;
+SELECT * FROM v_links;
+SEL … (см. SQL проекта)
+file_name	total	first_row	last_row
+products.csv	5	2	6
+sizes.csv	2	2	3
+stock.csv	10	2	11
+users.csv	2	2	3
+orders.csv	1	2	2
+missing_model	missing_size	bad_customer	missing_item
+0	0	0	0
+rejected_rows
+0
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+file_name	source_rows	rejected_rows	transferred
+products.csv	5	0	5
+sizes.csv	2	0	2
+stock.csv	10	0	10
+users.csv	2	0	2
+orders.csv	1	0	1
+source_headers	source_quantity	source_history
+1	1	114.00
+actual_headers
+1
+actual_quantity	actual_history
+1	114.00
+source_stock	actual_stock
+19	19
+order_id	ordered_at	login	name	label	quantity	unit_price	amount
+1	2026-09-01 10:00:00	client	Коньки прогулочные	40	1	114.00	114.00
+
+
+[pm11_restore_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00
+
+
+[pm11_v14]
+SELECT * FROM v_control;
+models	labels	items	clients	orders	lines_count	available	quantity	history_total
+5	2	10	2	1	1	19	1	114.00

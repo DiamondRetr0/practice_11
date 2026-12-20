@@ -1,0 +1,68 @@
+{
+  "subject": "Магазин коньков",
+  "database": "pm11_v14",
+  "source_rows": {
+    "products": 5,
+    "sizes": 2,
+    "stock": 10,
+    "users": 2,
+    "orders": 1
+  },
+  "control": {
+    "product": {
+      "expected": 5,
+      "actual": 5,
+      "equal": true
+    },
+    "size": {
+      "expected": 2,
+      "actual": 2,
+      "equal": true
+    },
+    "stock_item": {
+      "expected": 10,
+      "actual": 10,
+      "equal": true
+    },
+    "customer": {
+      "expected": 2,
+      "actual": 2,
+      "equal": true
+    },
+    "sales_order": {
+      "expected": 1,
+      "actual": 1,
+      "equal": true
+    },
+    "order_line": {
+      "expected": 1,
+      "actual": 1,
+      "equal": true
+    },
+    "sum_available": {
+      "expected": 19,
+      "actual": 19,
+      "equal": true
+    },
+    "sum_quantity": {
+      "expected": 1,
+      "actual": 1,
+      "equal": true
+    },
+    "historical_order_total": {
+      "expected": 114,
+      "actual": 114.0,
+      "equal": true
+    }
+  },
+  "source_records": 20,
+  "accepted": 20,
+  "rejected_coordinates": 0,
+  "decisions": [
+    "Без исправлений в основной БД. Заказ № 1 содержит одну строку.",
+    "На копии 3 причины относятся к 2 записям. Восстановлены name и quantity, затем повторный импорт принят."
+  ],
+  "check_db": "pm11_check_v14",
+  "restore_db": "pm11_restore_v14",
+  "restore_matches_main": true
+}

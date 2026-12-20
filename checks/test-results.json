@@ -1,0 +1,108 @@
+{
+  "pm11_check_v14": {
+    "empty": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ],
+    "refused": "ERROR 1644 (45000) at line 199: Import rejected",
+    "bad": "source_file\tsource_row\tissue_code\treason\tdisposition\told_value\tnew_value\norders.csv\t2\tBAD_QUANTITY\tОжидается целое число больше нуля\trejected\t0\tNULL\norders.csv\t2\tUNKNOWN_ITEM\tВ stock.csv нет позиции заказа\trejected\tКоньки прогулочные / 40\tNULL\nstock.csv\t2\tUNKNOWN_MODEL\tМодель и производитель не найдены в products.csv\trejected\tНесуществующая модель\tNULL",
+    "log": "source_file\tsource_row\tissue_code\treason\tdisposition\told_value\tnew_value\norders.csv\t2\tBAD_QUANTITY\tОжидается целое число больше нуля\trejected\t0\tNULL\norders.csv\t2\tUNKNOWN_ITEM\tВ stock.csv нет позиции заказа\trejected\tКоньки прогулочные / 40\tNULL\nstock.csv\t2\tUNKNOWN_MODEL\tМодель и производитель не найдены в products.csv\trejected\tНесуществующая модель\tNULL\nreasons\trejected_rows\n3\t2\nmodels\tlabels\titems\tclients\torders\tlines_count\tavailable\tquantity\thistory_total\n0\t0\t0\t0\t0\t0\t0\t0\t0.00\ncategories\tsubcategories\tmakers\troles\n0\t0\t0\t0",
+    "empty_after": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ],
+    "repaired": "result\tmodels\tlabels\titems\tclients\torders\tlines_count\tavailable\tquantity\thistory_total\nCOMMIT\t5\t2\t10\t2\t1\t1\t19\t1\t114.00",
+    "price": "phase\tcurrent_price\tunit_price\thistory_total\nbefore\t114.00\t114.00\t114.00\nphase\tcurrent_price\tunit_price\thistory_total\nafter\t131.00\t114.00\t114.00\nphase\tcurrent_price\tunit_price\thistory_total\nrestored\t114.00\t114.00\t114.00",
+    "05_duplicate": "ERROR 1062 (23000) at line 1: Duplicate entry '1-1' for key 'uq_product_size'",
+    "06_negative": "ERROR 4025 (23000) at line 1: CONSTRAINT `ck_available` failed for `pm11_check_v14`.`stock_item`",
+    "07_fk": "ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`pm11_check_v14`.`stock_item`, CONSTRAINT `fk_stock_product` FOREIGN KEY (`product_id`) REFERENCES `product` (`product_id`))",
+    "delete": "models\tlabels\titems\tclients\torders\tlines_count\tavailable\tquantity\thistory_total\n5\t2\t10\t2\t0\t0\t19\t0\t0.00\nmodels\tlabels\titems\tclients\torders\tlines_count\tavailable\tquantity\thistory_total\n5\t2\t10\t2\t1\t1\t19\t1\t114.00",
+    "repeat": "ERROR 1644 (45000) at line 1: Target must be empty",
+    "final": [
+      "5",
+      "2",
+      "10",
+      "2",
+      "1",
+      "1",
+      "19",
+      "1",
+      "114.00"
+    ]
+  },
+  "pm11_rollback_v14": {
+    "empty": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ],
+    "refused": "ERROR 1644 (45000) at line 199: Control mismatch: rollback",
+    "empty_after": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ],
+    "final": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ]
+  },
+  "pm11_restore_v14": {
+    "empty": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0.00"
+    ],
+    "result": "result\tmodels\tlabels\titems\tclients\torders\tlines_count\tavailable\tquantity\thistory_total\nCOMMIT\t5\t2\t10\t2\t1\t1\t19\t1\t114.00",
+    "final": [
+      "5",
+      "2",
+      "10",
+      "2",
+      "1",
+      "1",
+      "19",
+      "1",
+      "114.00"
+    ]
+  }
+}
